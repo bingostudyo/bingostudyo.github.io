@@ -1,15 +1,6 @@
 (() => {
   /**
    * Bingo Stüdyo — Linktree Tarzı Tıklama & Ziyaretçi İstatistikleri (Google Analytics 4)
-   *
-   * Kurulum (2 dakika):
-   * 1. https://analytics.google.com adresinden ücretsiz hesap & web veri akışı oluşturun.
-   * 2. Aldığınız Ölçüm Kimliğini (ör. "G-ABC123XYZ9") aşağıdaki GA_MEASUREMENT_ID içine yazın.
-   *
-   * Biyografi link önerileri (hangi platformdan kaç kişi geldiğini ayrı görmek için):
-   * - TikTok biyografi:             https://bingostudyo.github.io/indir/?kaynak=tiktok
-   * - Instagram (@bingostudyo):     https://bingostudyo.github.io/indir/?kaynak=ig_studyo
-   * - Instagram (@bingotahminet):   https://bingostudyo.github.io/indir/?kaynak=ig_oyun
    */
   const GA_MEASUREMENT_ID = "G-6ZZQM6J3N4";
 
@@ -17,7 +8,10 @@
   const ua = navigator.userAgent || "";
 
   function detectDeviceOS() {
-    if (/iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+    const isIPadOS =
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
+      (/Macintosh/i.test(ua) && "ontouchend" in document);
+    if (/iPad|iPhone|iPod/i.test(ua) || isIPadOS) {
       return "ios";
     }
     if (/Android/i.test(ua)) {
@@ -28,11 +22,15 @@
 
   function detectInAppBrowser() {
     if (/Instagram/i.test(ua)) return "instagram";
-    if (/TikTok|musical_ly|BytedanceWebview/i.test(ua)) return "tiktok";
+    if (/TikTok|musical_ly|BytedanceWebview|ByteLocale|JsSdk|Aweme|Trill/i.test(ua)) return "tiktok";
     if (/FBAN|FBAV|FB_IAB/i.test(ua)) return "facebook";
     if (/Twitter/i.test(ua)) return "x";
     if (/Snapchat/i.test(ua)) return "snapchat";
     if (/WhatsApp/i.test(ua)) return "whatsapp";
+    // On iOS/iPadOS, embedded WKWebViews omit Safari/CriOS/FxiOS/EdgiOS tokens
+    if (detectDeviceOS() === "ios" && !/Safari|CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)) {
+      return "ios_webview";
+    }
     return "browser";
   }
 
@@ -40,8 +38,16 @@
     const explicit = (params.get("kaynak") || params.get("source") || params.get("utm_source") || "").trim().toLowerCase();
     if (explicit) return explicit;
 
+    const bodySource = (document.body && document.body.getAttribute("data-source")) || "";
+    if (bodySource) return bodySource.trim().toLowerCase();
+
+    const path = (window.location.pathname || "").toLowerCase();
+    if (path.startsWith("/tt")) return "tiktok";
+    if (path.startsWith("/ig")) return "ig_studyo";
+    if (path.startsWith("/go")) return "ig_oyun";
+
     const inApp = detectInAppBrowser();
-    if (inApp !== "browser") return inApp;
+    if (inApp !== "browser" && inApp !== "ios_webview") return inApp;
 
     const ref = (document.referrer || "").toLowerCase();
     if (ref.includes("instagram.com")) return "instagram";
@@ -82,6 +88,7 @@
   function trackEvent(eventName, extraParams = {}) {
     const payload = {
       ...context,
+      traffic_source: detectTrafficSource(),
       ...extraParams,
       transport_type: "beacon"
     };
@@ -90,7 +97,6 @@
       window.gtag("event", eventName, payload);
     }
 
-    // Keep lightweight in-memory debug log for QA verification
     window.__bingoTrackedEvents = window.__bingoTrackedEvents || [];
     window.__bingoTrackedEvents.push({ event: eventName, params: payload, ts: Date.now() });
   }
@@ -108,9 +114,15 @@
     const href = anchor.getAttribute("href") || "";
 
     if (href.includes("apps.apple.com")) {
-      trackEvent("store_click", { store: "app_store", placement: document.body.classList.contains("indir-page") ? "indir" : "website" });
+      trackEvent("store_click", {
+        store: "app_store",
+        placement: document.body && document.body.classList.contains("indir-page") ? "indir" : "website"
+      });
     } else if (href.includes("play.google.com")) {
-      trackEvent("store_click", { store: "google_play", placement: document.body.classList.contains("indir-page") ? "indir" : "website" });
+      trackEvent("store_click", {
+        store: "google_play",
+        placement: document.body && document.body.classList.contains("indir-page") ? "indir" : "website"
+      });
     } else if (href.includes("instagram.com")) {
       const handle = href.includes("bingotahminet") ? "bingotahminet" : "bingostudyo";
       trackEvent("social_click", { platform: "instagram", account: handle });
