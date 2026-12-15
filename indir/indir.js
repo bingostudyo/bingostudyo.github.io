@@ -22,12 +22,13 @@
         openAppStore: "Open in App Store",
         openGooglePlay: "Open in Google Play",
         iosOpening: "iOS detected · Opening App Store...",
-        iosTapReady: "Tap the green button below to open the App Store.",
         iosFallback: "Didn't open automatically? Tap the green button below.",
         androidOpening: "Android detected · Opening Google Play...",
         androidFallback: "Didn't open automatically? Tap the green button below.",
-        inAppTip: (appName) =>
-          `${appName ? appName + " in-app browser" : "This in-app browser"} blocks auto-opening the store. Tap the green button above, or choose "Open in Browser" from the top-right ⋯ menu.`,
+        escapeBadge: 'Tap ⋯ above → "Open in Browser"',
+        escapeTitle: (appName) => `${appName || "In-app browser"} blocks direct store downloads`,
+        escapeStep1: 'Tap the <strong>⋯</strong> menu at the top right',
+        escapeStep2: (storeName) => `Choose <strong>"Open in Browser"</strong> — ${storeName} will open automatically!`,
         copyBtn: "Copy Store Link",
         copiedBtn: "Link Copied ✓"
       }
@@ -42,12 +43,13 @@
         openAppStore: "App Store'da Aç",
         openGooglePlay: "Google Play'de Aç",
         iosOpening: "iOS cihaz algılandı · App Store açılıyor...",
-        iosTapReady: "App Store'a gitmek için aşağıdaki yeşil butona dokun.",
         iosFallback: "Otomatik açılmadıysa aşağıdaki yeşil butona dokun.",
         androidOpening: "Android cihaz algılandı · Google Play açılıyor...",
         androidFallback: "Otomatik açılmadıysa aşağıdaki yeşil butona dokun.",
-        inAppTip: (appName) =>
-          `${appName ? appName + " içi tarayıcı" : "Uygulama içi tarayıcı"} otomatik mağaza yönlendirmesini engelleyebilir. Yukarıdaki yeşil butona dokun veya sağ üstteki ⋯ menüsünden "Tarayıcıda Aç" seç.`,
+        escapeBadge: 'Yukarıdaki ⋯ → "Tarayıcıda Aç"',
+        escapeTitle: (appName) => `${appName ? appName + " içi tarayıcı" : "Uygulama içi tarayıcı"} doğrudan mağaza kurulumunu engelliyor`,
+        escapeStep1: 'Sağ üstteki <strong>⋯</strong> menüsüne dokun',
+        escapeStep2: (storeName) => `<strong>"Tarayıcıda Aç"</strong> seç — ${storeName} otomatik açılır!`,
         copyBtn: "Mağaza Bağlantısını Kopyala",
         copiedBtn: "Bağlantı Kopyalandı ✓"
       };
@@ -75,7 +77,7 @@
     if (homeEl) homeEl.setAttribute("href", T.homeHref);
   }
 
-  // Detect real OS & in-app browser (including iPadOS Macintosh UA & TikTok/IG WKWebView)
+  // Detect OS & in-app browsers (including iPadOS Macintosh UA & TikTok/IG WebViews)
   const ua = navigator.userAgent || "";
   const isIPadOS =
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
@@ -95,7 +97,6 @@
   else if (/Twitter/i.test(ua)) inAppName = "X";
   else if (/Snapchat/i.test(ua)) inAppName = "Snapchat";
 
-  // Also infer source-based in-app context on iOS/iPadOS when WKWebView omits "Safari/"
   const isRealIOSBrowser = /Safari|CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
   const pageSource = (document.body && document.body.getAttribute("data-source")) || "";
   let isIOSWebView = detectedOS === "ios" && (Boolean(inAppName) || !isRealIOSBrowser);
@@ -105,12 +106,15 @@
     else if (pageSource.startsWith("ig")) inAppName = "Instagram";
   }
 
-  // QA test simulation modes
-  if (testMode === "ios") { detectedOS = "ios"; inAppName = ""; isIOSWebView = false; }
-  if (testMode === "android") { detectedOS = "android"; inAppName = ""; isIOSWebView = false; }
-  if (testMode === "ig_ios") { detectedOS = "ios"; inAppName = "Instagram"; isIOSWebView = true; }
-  if (testMode === "tiktok_ipad" || testMode === "tiktok_ios") { detectedOS = "ios"; inAppName = "TikTok"; isIOSWebView = true; }
-  if (testMode === "tiktok_android") { detectedOS = "android"; inAppName = "TikTok"; isIOSWebView = false; }
+  // TikTok blocks native store handoffs on BOTH Android (login wall / error) & iOS/iPadOS (error)
+  let needsBrowserEscape = inAppName === "TikTok" || isIOSWebView;
+
+  // QA simulation modes
+  if (testMode === "ios") { detectedOS = "ios"; inAppName = ""; isIOSWebView = false; needsBrowserEscape = false; }
+  if (testMode === "android") { detectedOS = "android"; inAppName = ""; isIOSWebView = false; needsBrowserEscape = false; }
+  if (testMode === "ig_ios") { detectedOS = "ios"; inAppName = "Instagram"; isIOSWebView = true; needsBrowserEscape = true; }
+  if (testMode === "tiktok_ipad" || testMode === "tiktok_ios") { detectedOS = "ios"; inAppName = "TikTok"; isIOSWebView = true; needsBrowserEscape = true; }
+  if (testMode === "tiktok_android") { detectedOS = "android"; inAppName = "TikTok"; isIOSWebView = false; needsBrowserEscape = true; }
 
   // Log visit analytics immediately (beacon transport)
   if (window.BingoAnalytics) {
@@ -128,17 +132,18 @@
   const labelAppStore = document.getElementById("labelAppStore");
   const labelGooglePlay = document.getElementById("labelGooglePlay");
   const inAppTipBox = document.getElementById("indirInAppTip");
-  const inAppTipText = document.getElementById("indirInAppText");
   const qrBlock = document.getElementById("indirQrBlock");
 
   let targetUrl = "";
   let targetStore = "";
+  let storeDisplayName = "";
   let openingMsg = "";
   let fallbackMsg = "";
 
   if (detectedOS === "ios") {
     targetUrl = APP_STORE_URL;
     targetStore = "app_store";
+    storeDisplayName = "App Store";
     openingMsg = T.iosOpening;
     fallbackMsg = T.iosFallback;
     if (actionsBox) actionsBox.classList.add("has-primary");
@@ -148,6 +153,7 @@
   } else if (detectedOS === "android") {
     targetUrl = GOOGLE_PLAY_URL;
     targetStore = "google_play";
+    storeDisplayName = "Google Play";
     openingMsg = T.androidOpening;
     fallbackMsg = T.androidFallback;
     if (actionsBox) actionsBox.classList.add("has-primary");
@@ -159,11 +165,12 @@
     if (btnGooglePlay) btnGooglePlay.setAttribute("target", "_blank");
   }
 
-  if (copyBtn && targetUrl) {
-    copyBtn.addEventListener("click", async () => {
+  function bindCopyButton(btn) {
+    if (!btn || !targetUrl) return;
+    btn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(targetUrl);
-        copyBtn.textContent = T.copiedBtn;
+        btn.textContent = T.copiedBtn;
         if (window.BingoAnalytics) {
           window.BingoAnalytics.track("store_link_copy", { store: targetStore });
         }
@@ -173,37 +180,59 @@
     });
   }
 
-  if (targetUrl && statusBox && statusText) {
-    const showInAppTip = () => {
-      if (inAppTipBox && inAppTipText) {
-        inAppTipText.textContent = T.inAppTip(inAppName);
-        inAppTipBox.hidden = false;
-      }
-    };
+  bindCopyButton(copyBtn);
 
-    // CRITICAL FIX FOR iPad / iPhone TikTok & Instagram WKWebView:
-    // Programmatic setTimeout redirects to apps.apple.com trigger "Operation cannot be completed"
-    // inside iOS/iPadOS WKWebView. Show a clean 1-tap primary button immediately instead!
-    if (isIOSWebView) {
-      statusText.textContent = T.iosTapReady;
-      statusBox.classList.add("is-ready");
-      statusBox.hidden = false;
-      showInAppTip();
+  function showBrowserEscapeGuide() {
+    // 1. Add floating top-right pointer badge pointing straight to TikTok/IG ⋯ menu
+    if (!document.getElementById("indirTopPointer")) {
+      document.body.classList.add("has-top-pointer");
+      const pointer = document.createElement("div");
+      pointer.id = "indirTopPointer";
+      pointer.className = "indir-top-pointer";
+      pointer.innerHTML = `<span>${T.escapeBadge}</span><span class="indir-pointer-arrow" aria-hidden="true">↗</span>`;
+      document.body.appendChild(pointer);
+    }
+
+    // 2. Render crisp 2-step escape guide right above the store buttons
+    if (inAppTipBox) {
+      inAppTipBox.classList.add("indir-escape-box");
+      inAppTipBox.innerHTML = `
+        <p class="indir-escape-title">${T.escapeTitle(inAppName)}</p>
+        <ol class="indir-escape-steps">
+          <li><span>1</span><div>${T.escapeStep1}</div></li>
+          <li><span>2</span><div>${T.escapeStep2(storeDisplayName)}</div></li>
+        </ol>
+        <button class="indir-copy-btn" type="button" id="btnCopyStoreLinkDynamic">${T.copyBtn}</button>
+      `;
+      inAppTipBox.hidden = false;
+      // Place guide prominently ABOVE the store buttons inside the card
+      if (actionsBox && actionsBox.parentNode) {
+        actionsBox.parentNode.insertBefore(inAppTipBox, actionsBox);
+      }
+      bindCopyButton(document.getElementById("btnCopyStoreLinkDynamic"));
+    }
+
+    // Soften the green highlight on store buttons when inside TikTok so user follows the 2-step guide first
+    if (btnAppStore) btnAppStore.classList.remove("is-primary-store");
+    if (btnGooglePlay) btnGooglePlay.classList.remove("is-primary-store");
+    if (actionsBox) actionsBox.classList.remove("has-primary");
+    if (statusBox) statusBox.hidden = true;
+  }
+
+  if (targetUrl && statusBox && statusText) {
+    // Inside TikTok (Android & iOS/iPadOS) or iOS WKWebView:
+    // Do NOT trap the user in a broken Play Web login wall or App Store "Operation cannot be completed" dialog.
+    // Guide them cleanly to ⋯ -> "Open in Browser", where Chrome/Safari immediately opens the native store!
+    if (needsBrowserEscape) {
+      showBrowserEscapeGuide();
       return;
     }
 
+    // Real mobile browser (Chrome / Safari): auto-redirect straight into the native Play Store / App Store!
     statusText.textContent = openingMsg;
     statusBox.hidden = false;
 
-    const showFallbackUI = () => {
-      statusText.textContent = fallbackMsg;
-      statusBox.classList.add("is-ready");
-      if (inAppName) showInAppTip();
-    };
-
-    if (previewOnly) {
-      if (inAppName) showFallbackUI();
-    } else {
+    if (!previewOnly) {
       let fallbackTimer = null;
       let leftPage = false;
 
@@ -225,11 +254,12 @@
           });
         }
         window.location.href = targetUrl;
-      }, 650);
+      }, 550);
 
       fallbackTimer = setTimeout(() => {
         if (!leftPage && !document.hidden) {
-          showFallbackUI();
+          statusText.textContent = fallbackMsg;
+          statusBox.classList.add("is-ready");
         }
       }, 2200);
     }
