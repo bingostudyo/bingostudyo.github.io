@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo – Hesap ve Veri Silme Talebi | Bingo Stüdyo</title>
+<style>
+  :root { --bg:#070d1f; --card:#0f172a; --brd:rgba(148,163,184,0.22); --txt:#e2e8f0; --mut:#94a3b8; --acc:#38bdf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:radial-gradient(circle at top,#2a1026,#070d1f 65%); color:var(--txt); line-height:1.7; padding:24px 16px 60px; }
+  .wrap { max-width:740px; margin:0 auto; background:var(--card); border:1px solid var(--brd); border-radius:22px; padding:28px 26px; box-shadow:0 20px 50px rgba(0,0,0,0.45); }
+  h1 { margin:0 0 6px; font-size:23px; color:#fca5a5; }
+  .meta { font-size:13px; color:var(--mut); margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--brd); }
+  h2 { font-size:16px; color:#7dd3fc; margin:22px 0 8px; }
+  p, li { font-size:14px; color:#cbd5e1; }
+  label { display:block; font-size:13px; font-weight:700; color:#e2e8f0; margin:12px 0 5px; }
+  input, select, textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--brd); background:#070d1f; color:#fff; font-size:14px; font-family:inherit; }
+  button { margin-top:16px; width:100%; padding:12px; border-radius:12px; border:none; background:linear-gradient(135deg,#dc2626,#991b1b); color:#fff; font-size:14.5px; font-weight:800; cursor:pointer; }
+  button:hover { opacity:0.95; }
+  .nav { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .nav a { padding:6px 12px; border-radius:9px; background:rgba(248,113,113,0.12); border:1px solid rgba(248,113,113,0.28); font-size:12.5px; color:#fecaca; text-decoration:none; font-weight:600; }
+  .info { background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:12px; padding:12px 14px; margin:14px 0; font-size:13.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav">
+    <a href="https://bingostudyo.github.io/privacy.html">📄 Aydınlatma Metni (KVKK)</a>
+    <a href="https://bingostudyo.github.io/terms.html">📜 Hizmet Koşulları</a>
+    <a href="https://bingostudyo.github.io/delete-account.html">🗑️ Hesap Silme Talebi</a>
+  </div>
+
+  <h1>Hesap ve Veri Silme Talebi</h1>
+  <div class="meta">
+    <strong>Uygulama:</strong> Bingo - Tahmin Et! &nbsp;|&nbsp;
+    <strong>Geliştirici:</strong> Bingo Stüdyo &nbsp;|&nbsp;
+    <strong>Destek:</strong> <a href="mailto:nuhfinity@gmail.com" style="color:#7dd3fc;">nuhfinity@gmail.com</a>
+  </div>
+
+  <div class="info">
+    <strong>Uygulama cihazınızda hâlâ yüklüyse (En Hızlı Yol):</strong><br>
+    Oyunu açın &rarr; <strong>Ayarlar &gt; Şartlar ve Gizlilik &gt; Hesabı Sil</strong> butonuna tıklayın ve onaylayın. Buluttaki tüm profil verileriniz ve cihazdaki yerel kayıtlarınız <strong>anında</strong> silinir.
+  </div>
+
+  <h2>Uygulamayı Sildiyseniz (Harici Talep Formu)</h2>
+  <p>Uygulamayı telefonunuzdan kaldırdıysanız aşağıdaki formu doldurarak hesap ve veri silme talebinizi bize iletebilirsiniz. Talebiniz en geç <strong>7–30 gün</strong> içinde işleme alınarak kalıcı olarak silinir.</p>
+
+  <form onsubmit="sendDeleteMail(event)">
+    <label for="nick">Oyuncu Adınız (Liderlik Tablosunda Görünen İsim)</label>
+    <input id="nick" required placeholder="Örn: oyuncu123">
+
+    <label for="platform">Platform</label>
+    <select id="platform">
+      <option value="Android (Google Play)">Android (Google Play)</option>
+      <option value="iOS (Apple App Store)">iOS (Apple App Store)</option>
+    </select>
+
+    <label for="note">Ek Bilgi (Varsa Google Play Games / Game Center adı veya not)</label>
+    <textarea id="note" rows="3" placeholder="İsteğe bağlı..."></textarea>
+
+    <button type="submit">🗑️ Hesap Silme Talebi Gönder (E-posta ile)</button>
+  </form>
+
+  <h2>Hangi Veriler Silinir?</h2>
+  <ul>
+    <li><strong>Kalıcı olarak silinenler:</strong> Oyuncu takma adı, anonim oyuncu kimliği (UID), XP, rütbe, günlük/aylık skorlar, liderlik tablosu kaydı, görev/başarım geçmişi, Bingo Coin bakiyesi ve kostüm kayıtları.</li>
+    <li><strong>Mağaza kayıtları:</strong> Google Play veya Apple App Store fatura/ödeme kayıtları ilgili mağazanın kendi yasal saklama yükümlülükleri kapsamında mağaza hesabınızda tutulur; Bingo Stüdyo sunucularında kart/fatura verisi tutulmaz.</li>
+  </ul>
+</div>
+<script>
+function sendDeleteMail(e) {
+  e.preventDefault();
+  var nick = document.getElementById('nick').value.trim();
+  var plat = document.getElementById('platform').value;
+  var note = document.getElementById('note').value.trim();
+  var subject = encodeURIComponent('Bingo - Hesap ve Veri Silme Talebi (' + nick + ')');
+  var body = encodeURIComponent(
+    'Merhaba Bingo Stüdyo,\n\n' +
+    'Bingo - Tahmin Et! oyunundaki hesabımın ve tüm bulut verilerimin kalıcı olarak silinmesini talep ediyorum.\n\n' +
+    'Oyuncu Adı: ' + nick + '\n' +
+    'Platform: ' + plat + '\n' +
+    (note ? 'Ek Bilgi: ' + note + '\n' : '') +
+    '\nTeşekkürler.'
+  );
+  window.location.href = 'mailto:nuhfinity@gmail.com?subject=' + subject + '&body=' + body;
+}
+</script>
+</body>
+</html>

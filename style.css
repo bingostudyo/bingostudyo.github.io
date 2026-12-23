@@ -1016,8 +1016,9 @@ textarea {
 .footer-links {
   display: flex;
   align-items: center;
-  gap: 32px;
-  font-size: 0.98rem;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  font-size: 0.95rem;
   font-weight: 500;
   color: #e4edf8;
 }
