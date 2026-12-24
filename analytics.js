@@ -115,11 +115,13 @@
 
     if (href.includes("apps.apple.com")) {
       trackEvent("store_click", {
+        game: anchor.getAttribute("data-game") || "bingo",
         store: "app_store",
         placement: document.body && document.body.classList.contains("indir-page") ? "indir" : "website"
       });
     } else if (href.includes("play.google.com")) {
       trackEvent("store_click", {
+        game: anchor.getAttribute("data-game") || (href.includes("com.atlas") ? "atlas" : "bingo"),
         store: "google_play",
         placement: document.body && document.body.classList.contains("indir-page") ? "indir" : "website"
       });

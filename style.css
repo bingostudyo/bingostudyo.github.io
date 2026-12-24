@@ -470,6 +470,12 @@ textarea {
   gap: 12px;
 }
 
+.store-buttons--single {
+  grid-template-columns: 1fr;
+  max-width: 240px;
+  margin-inline: auto;
+}
+
 .store-btn {
   display: inline-flex;
   align-items: center;
