@@ -1,6 +1,25 @@
 (() => {
-  const APP_STORE_URL = "https://apps.apple.com/tr/app/bingo-tahmin-et/id6846684463";
-  const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.bingo.tahminet";
+  const GAMES = {
+    bingo: {
+      appStoreUrl: "https://apps.apple.com/tr/app/bingo-tahmin-et/id6846684463",
+      googlePlayUrl: "https://play.google.com/store/apps/details?id=com.bingo.tahminet",
+      titleTr: "Bingo – Tahmin Et! İndir | Bingo Stüdyo",
+      titleEn: "Bingo – Guess It! Download | Bingo Studio",
+      headingEn: 'Bingo – <span class="accent-yellow">Guess It!</span>',
+      subtitleEn: "Discover words, guess football stars, and test your knowledge."
+    },
+    atlas: {
+      appStoreUrl: "", // Atlas App Store yayınlandığında URL buraya eklenir
+      googlePlayUrl: "https://play.google.com/store/apps/details?id=com.atlas.tahminet",
+      titleTr: "Atlas – Tahmin Et! İndir | Bingo Stüdyo",
+      titleEn: "Atlas – Guess It! Download | Bingo Studio",
+      headingEn: 'Atlas – <span class="accent-yellow">Guess It!</span>',
+      subtitleEn: "Learn countries, guess flags, and explore the world!"
+    }
+  };
+
+  const gameKey = ((document.body && document.body.getAttribute("data-game")) || "bingo").toLowerCase();
+  const game = GAMES[gameKey] || GAMES.bingo;
 
   const params = new URLSearchParams(window.location.search);
   const testMode = (params.get("test") || "").toLowerCase();
@@ -12,15 +31,17 @@
 
   const T = isEn
     ? {
-        title: "Bingo – Guess It! Download | Bingo Studio",
-        badge: "LIVE · FREE",
-        headingHtml: 'Bingo – <span class="accent-yellow">Guess It!</span>',
-        subtitle: "Discover words, guess football stars, and test your knowledge.",
+        title: game.titleEn,
+        badge: gameKey === "atlas" ? "NEW · LIVE" : "LIVE · FREE",
+        headingHtml: game.headingEn,
+        subtitle: game.subtitleEn,
         qrText: "Scan with your phone camera to open the right store automatically!",
         backText: "← Website",
         homeHref: "../en/",
         openAppStore: "Open in App Store",
         openGooglePlay: "Open in Google Play",
+        appStoreSoonBtn: "App Store (Soon)",
+        atlasIosSoonStatus: "Atlas iOS (App Store) is coming very soon!",
         iosOpening: "iOS detected · Opening App Store...",
         iosFallback: "Didn't open automatically? Tap the green button below.",
         androidOpening: "Android detected · Opening Google Play...",
@@ -33,15 +54,17 @@
         copiedBtn: "Link Copied ✓"
       }
     : {
-        title: "Bingo – Tahmin Et! İndir | Bingo Stüdyo",
-        badge: "YAYINDA · ÜCRETSİZ",
-        headingHtml: 'Bingo – <span class="accent-yellow">Tahmin Et!</span>',
-        subtitle: "Kelimeleri keşfet, futbolcuları tahmin et, bilgini test et.",
+        title: game.titleTr,
+        badge: gameKey === "atlas" ? "YENİ · YAYINDA" : "YAYINDA · ÜCRETSİZ",
+        headingHtml: "",
+        subtitle: "",
         qrText: "Telefon kameranla okut, cihazına uygun mağaza otomatik açılsın!",
         backText: "← Web sitesi",
         homeHref: "../",
         openAppStore: "App Store'da Aç",
         openGooglePlay: "Google Play'de Aç",
+        appStoreSoonBtn: "App Store (Yakında)",
+        atlasIosSoonStatus: "Atlas iOS (App Store) sürümü çok yakında yayında!",
         iosOpening: "iOS cihaz algılandı · App Store açılıyor...",
         iosFallback: "Otomatik açılmadıysa aşağıdaki yeşil butona dokun.",
         androidOpening: "Android cihaz algılandı · Google Play açılıyor...",
@@ -67,8 +90,8 @@
     const backEl = document.getElementById("backSiteLink");
     const homeEl = document.getElementById("studioHomeLink");
     if (badgeEl) badgeEl.textContent = T.badge;
-    if (titleEl) titleEl.innerHTML = T.headingHtml;
-    if (subEl) subEl.textContent = T.subtitle;
+    if (titleEl && T.headingHtml) titleEl.innerHTML = T.headingHtml;
+    if (subEl && T.subtitle) subEl.textContent = T.subtitle;
     if (qrEl) qrEl.textContent = T.qrText;
     if (backEl) {
       backEl.textContent = T.backText;
@@ -77,7 +100,7 @@
     if (homeEl) homeEl.setAttribute("href", T.homeHref);
   }
 
-  // Detect OS & in-app browsers (including iPadOS Macintosh UA & TikTok/IG WebViews)
+  // Detect OS & in-app browsers
   const ua = navigator.userAgent || "";
   const isIPadOS =
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
@@ -106,7 +129,6 @@
     else if (pageSource.startsWith("ig")) inAppName = "Instagram";
   }
 
-  // TikTok blocks native store handoffs on BOTH Android (login wall / error) & iOS/iPadOS (error)
   let needsBrowserEscape = inAppName === "TikTok" || isIOSWebView;
 
   // QA simulation modes
@@ -116,9 +138,9 @@
   if (testMode === "tiktok_ipad" || testMode === "tiktok_ios") { detectedOS = "ios"; inAppName = "TikTok"; isIOSWebView = true; needsBrowserEscape = true; }
   if (testMode === "tiktok_android") { detectedOS = "android"; inAppName = "TikTok"; isIOSWebView = false; needsBrowserEscape = true; }
 
-  // Log visit analytics immediately (beacon transport)
   if (window.BingoAnalytics) {
     window.BingoAnalytics.track("indir_visit", {
+      game: gameKey,
       detected_os: detectedOS,
       in_app_name: inAppName || (isIOSWebView ? "ios_webview" : "none")
     });
@@ -133,6 +155,20 @@
   const labelGooglePlay = document.getElementById("labelGooglePlay");
   const inAppTipBox = document.getElementById("indirInAppTip");
   const qrBlock = document.getElementById("indirQrBlock");
+  const crossPromo = document.getElementById("atlasIosPromo");
+
+  if (btnAppStore && !game.appStoreUrl) {
+    btnAppStore.classList.add("is-soon-store");
+    if (labelAppStore) labelAppStore.textContent = T.appStoreSoonBtn;
+    btnAppStore.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (statusBox && statusText) {
+        statusText.textContent = T.atlasIosSoonStatus;
+        statusBox.classList.add("is-ready");
+        statusBox.hidden = false;
+      }
+    });
+  }
 
   let targetUrl = "";
   let targetStore = "";
@@ -141,17 +177,27 @@
   let fallbackMsg = "";
 
   if (detectedOS === "ios") {
-    targetUrl = APP_STORE_URL;
-    targetStore = "app_store";
-    storeDisplayName = "App Store";
-    openingMsg = T.iosOpening;
-    fallbackMsg = T.iosFallback;
-    if (actionsBox) actionsBox.classList.add("has-primary");
-    if (btnAppStore) btnAppStore.classList.add("is-primary-store");
-    if (labelAppStore) labelAppStore.textContent = T.openAppStore;
+    if (game.appStoreUrl) {
+      targetUrl = game.appStoreUrl;
+      targetStore = "app_store";
+      storeDisplayName = "App Store";
+      openingMsg = T.iosOpening;
+      fallbackMsg = T.iosFallback;
+      if (actionsBox) actionsBox.classList.add("has-primary");
+      if (btnAppStore) btnAppStore.classList.add("is-primary-store");
+      if (labelAppStore) labelAppStore.textContent = T.openAppStore;
+    } else {
+      // Atlas on iOS before App Store release: show friendly notice + Bingo iOS cross-promo
+      if (statusBox && statusText) {
+        statusText.textContent = T.atlasIosSoonStatus;
+        statusBox.classList.add("is-ready");
+        statusBox.hidden = false;
+      }
+      if (crossPromo) crossPromo.hidden = false;
+    }
     if (qrBlock) qrBlock.hidden = true;
   } else if (detectedOS === "android") {
-    targetUrl = GOOGLE_PLAY_URL;
+    targetUrl = game.googlePlayUrl;
     targetStore = "google_play";
     storeDisplayName = "Google Play";
     openingMsg = T.androidOpening;
@@ -161,7 +207,7 @@
     if (labelGooglePlay) labelGooglePlay.textContent = T.openGooglePlay;
     if (qrBlock) qrBlock.hidden = true;
   } else {
-    if (btnAppStore) btnAppStore.setAttribute("target", "_blank");
+    if (btnAppStore && game.appStoreUrl) btnAppStore.setAttribute("target", "_blank");
     if (btnGooglePlay) btnGooglePlay.setAttribute("target", "_blank");
   }
 
@@ -172,7 +218,7 @@
         await navigator.clipboard.writeText(targetUrl);
         btn.textContent = T.copiedBtn;
         if (window.BingoAnalytics) {
-          window.BingoAnalytics.track("store_link_copy", { store: targetStore });
+          window.BingoAnalytics.track("store_link_copy", { game: gameKey, store: targetStore });
         }
       } catch {
         window.prompt(T.copyBtn, targetUrl);
@@ -183,7 +229,6 @@
   bindCopyButton(copyBtn);
 
   function showBrowserEscapeGuide() {
-    // 1. Add floating top-right pointer badge pointing straight to TikTok/IG ⋯ menu
     if (!document.getElementById("indirTopPointer")) {
       document.body.classList.add("has-top-pointer");
       const pointer = document.createElement("div");
@@ -193,7 +238,6 @@
       document.body.appendChild(pointer);
     }
 
-    // 2. Render crisp 2-step escape guide right above the store buttons
     if (inAppTipBox) {
       inAppTipBox.classList.add("indir-escape-box");
       inAppTipBox.innerHTML = `
@@ -205,14 +249,12 @@
         <button class="indir-copy-btn" type="button" id="btnCopyStoreLinkDynamic">${T.copyBtn}</button>
       `;
       inAppTipBox.hidden = false;
-      // Place guide prominently ABOVE the store buttons inside the card
       if (actionsBox && actionsBox.parentNode) {
         actionsBox.parentNode.insertBefore(inAppTipBox, actionsBox);
       }
       bindCopyButton(document.getElementById("btnCopyStoreLinkDynamic"));
     }
 
-    // Soften the green highlight on store buttons when inside TikTok so user follows the 2-step guide first
     if (btnAppStore) btnAppStore.classList.remove("is-primary-store");
     if (btnGooglePlay) btnGooglePlay.classList.remove("is-primary-store");
     if (actionsBox) actionsBox.classList.remove("has-primary");
@@ -220,15 +262,11 @@
   }
 
   if (targetUrl && statusBox && statusText) {
-    // Inside TikTok (Android & iOS/iPadOS) or iOS WKWebView:
-    // Do NOT trap the user in a broken Play Web login wall or App Store "Operation cannot be completed" dialog.
-    // Guide them cleanly to ⋯ -> "Open in Browser", where Chrome/Safari immediately opens the native store!
     if (needsBrowserEscape) {
       showBrowserEscapeGuide();
       return;
     }
 
-    // Real mobile browser (Chrome / Safari): auto-redirect straight into the native Play Store / App Store!
     statusText.textContent = openingMsg;
     statusBox.hidden = false;
 
@@ -249,6 +287,7 @@
       setTimeout(() => {
         if (window.BingoAnalytics) {
           window.BingoAnalytics.track("indir_redirect", {
+            game: gameKey,
             store: targetStore,
             in_app_name: inAppName || "none"
           });

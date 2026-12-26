@@ -27,7 +27,6 @@
     if (/Twitter/i.test(ua)) return "x";
     if (/Snapchat/i.test(ua)) return "snapchat";
     if (/WhatsApp/i.test(ua)) return "whatsapp";
-    // On iOS/iPadOS, embedded WKWebViews omit Safari/CriOS/FxiOS/EdgiOS tokens
     if (detectDeviceOS() === "ios" && !/Safari|CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)) {
       return "ios_webview";
     }
@@ -39,12 +38,20 @@
     if (explicit) return explicit;
 
     const bodySource = (document.body && document.body.getAttribute("data-source")) || "";
-    if (bodySource) return bodySource.trim().toLowerCase();
+    if (bodySource) {
+      const inApp = detectInAppBrowser();
+      if ((bodySource === "nuh" || bodySource === "noahfin") && (inApp === "tiktok" || inApp === "instagram")) {
+        return `noahfin_${inApp}`;
+      }
+      return bodySource.trim().toLowerCase();
+    }
 
     const path = (window.location.pathname || "").toLowerCase();
     if (path.startsWith("/tt")) return "tiktok";
     if (path.startsWith("/ig")) return "ig_studyo";
     if (path.startsWith("/go")) return "ig_oyun";
+    if (path.startsWith("/atlas")) return "ig_atlas";
+    if (path.startsWith("/noahfin")) return "noahfin";
 
     const inApp = detectInAppBrowser();
     if (inApp !== "browser" && inApp !== "ios_webview") return inApp;
@@ -65,7 +72,6 @@
     page_lang: (document.documentElement.lang || "tr").toLowerCase()
   };
 
-  // Load Google Analytics 4 lazily if configured
   window.dataLayer = window.dataLayer || [];
   function gtag() {
     window.dataLayer.push(arguments);
@@ -107,29 +113,43 @@
     track: trackEvent
   };
 
-  // Auto-track store & social clicks across all pages
+  // Auto-track store, social, and community clicks across all pages
   document.addEventListener("click", (event) => {
     const anchor = event.target.closest("a[href]");
     if (!anchor) return;
     const href = anchor.getAttribute("href") || "";
+    const placement =
+      document.body && document.body.classList.contains("bio-page")
+        ? "noahfin_bio"
+        : document.body && document.body.classList.contains("hub-page")
+          ? "studio_hub"
+          : document.body && document.body.classList.contains("indir-page")
+            ? "indir"
+            : "website";
 
     if (href.includes("apps.apple.com")) {
       trackEvent("store_click", {
         game: anchor.getAttribute("data-game") || "bingo",
         store: "app_store",
-        placement: document.body && document.body.classList.contains("indir-page") ? "indir" : "website"
+        placement
       });
     } else if (href.includes("play.google.com")) {
       trackEvent("store_click", {
         game: anchor.getAttribute("data-game") || (href.includes("com.atlas") ? "atlas" : "bingo"),
         store: "google_play",
-        placement: document.body && document.body.classList.contains("indir-page") ? "indir" : "website"
+        placement
       });
-    } else if (href.includes("instagram.com")) {
-      const handle = href.includes("bingotahminet") ? "bingotahminet" : "bingostudyo";
-      trackEvent("social_click", { platform: "instagram", account: handle });
-    } else if (href.includes("tiktok.com")) {
-      trackEvent("social_click", { platform: "tiktok", account: "bingostudyo" });
+    } else if (href.includes("instagram.com") || href.includes("ig.me")) {
+      let account = "bingostudyo";
+      if (href.includes("noahfin0")) account = "noahfin0";
+      else if (href.includes("bingotahminet")) account = "bingotahminet";
+      else if (anchor.getAttribute("data-group") === "instagram") account = "ig_chat_group";
+      trackEvent("social_click", { platform: "instagram", account, placement });
+    } else if (href.includes("tiktok.com") || href.includes("tiktok.me")) {
+      let account = "bingostudyo";
+      if (href.includes("nuhabanoz")) account = "nuhabanoz";
+      else if (anchor.getAttribute("data-group") === "tiktok" || href.includes("tiktok.me")) account = "tt_chat_group";
+      trackEvent("social_click", { platform: "tiktok", account, placement });
     }
   });
 })();
