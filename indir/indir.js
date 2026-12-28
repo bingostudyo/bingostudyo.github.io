@@ -9,7 +9,7 @@
       subtitleEn: "Discover words, guess football stars, and test your knowledge."
     },
     atlas: {
-      appStoreUrl: "", // Atlas App Store yayınlandığında URL buraya eklenir
+      appStoreUrl: "https://apps.apple.com/tr/app/atlas-tahmin-et/id6852442898",
       googlePlayUrl: "https://play.google.com/store/apps/details?id=com.atlas.tahminet",
       titleTr: "Atlas – Tahmin Et! İndir | Bingo Stüdyo",
       titleEn: "Atlas – Guess It! Download | Bingo Studio",
